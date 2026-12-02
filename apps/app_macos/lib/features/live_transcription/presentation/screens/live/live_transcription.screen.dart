@@ -15,7 +15,7 @@ import 'package:ici_transcript/features/live_transcription/presentation/screens/
 import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/finalising.widget.dart';
 import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/live_answers_panel.widget.dart';
 import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/live_coach_block.widget.dart';
-import 'package:ici_transcript/core/providers/services/live_coach.service.provider.dart';
+import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/recording_options.widget.dart';
 import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/session_controls.widget.dart';
 import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/transcript_line.widget.dart';
 import 'package:ici_transcript/features/shared/presentation/widgets/coach_feedback.widget.dart';
@@ -123,8 +123,7 @@ class _LiveTranscriptionScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _buildToolbar(state),
-          _buildOptionsBar(state),
-          ?_liveCoachReason(state),
+          const RecordingOptions(),
           for (final Widget n in notices)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -225,166 +224,6 @@ class _LiveTranscriptionScreenState
       _ => '',
     };
     return OatsNotice(icon: Icons.downloading_outlined, message: label);
-  }
-
-  Widget _optionLabel(IconData icon, String label) {
-    final Oats o = context.oats;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: OatsIconSize.sm, color: o.muted),
-        const SizedBox(width: OatsSpace.xs + 2),
-        Text(label, style: o.meta),
-      ],
-    );
-  }
-
-  Widget _buildOptionsBar(LiveTranscriptionState state) {
-    final Oats o = context.oats;
-    final bool idle = !state.isRecording && !state.isPaused;
-    Widget group(List<Widget> children) =>
-        Row(mainAxisSize: MainAxisSize.min, children: children);
-    // Options groupées : à l'étroit, elles passent à la ligne au lieu de
-    // sortir de l'écran.
-    return Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(
-        horizontal: OatsSpace.xl,
-        vertical: OatsSpace.xxs,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: o.line)),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: OatsSpace.lg,
-        children: <Widget>[
-          if (idle) ...<Widget>[
-            group(<Widget>[
-              _optionLabel(
-                Icons.school_outlined,
-                LocaleKeys.transcription_live_coach_option.tr(),
-              ),
-              OatsSwitch(
-                value: state.isCoachEnabled,
-                onChanged: (_) => _vm.toggleCoach(),
-              ),
-            ]),
-            _liveCoachOption(state),
-            group(<Widget>[
-              Tooltip(
-                message: LocaleKeys.transcription_live_speakers_tooltip.tr(),
-                child: _optionLabel(
-                  Icons.groups_outlined,
-                  LocaleKeys.transcription_live_speakers_option.tr(),
-                ),
-              ),
-              OatsSwitch(
-                value: state.isLiveSpeakersEnabled,
-                onChanged: (_) => _vm.toggleLiveSpeakers(),
-              ),
-            ]),
-          ],
-          group(<Widget>[
-            _optionLabel(
-              Icons.translate,
-              LocaleKeys.transcription_live_translation_option.tr(),
-            ),
-            const SizedBox(width: OatsSpace.sm),
-            _langDropdown(
-              state.translationFrom,
-              (String v) => _vm.setTranslationLangs(from: v),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: OatsSpace.xs),
-              child: Icon(Icons.arrow_forward, size: 12, color: o.faint),
-            ),
-            _langDropdown(
-              state.translationTo,
-              (String v) => _vm.setTranslationLangs(to: v),
-            ),
-            OatsSwitch(
-              value: state.isTranslationEnabled,
-              onChanged: (_) => _vm.toggleTranslation(),
-            ),
-          ]),
-        ],
-      ),
-    );
-  }
-
-  /// « Coach en direct » : disponible seulement avec un fournisseur en
-  /// ligne configuré et autorisé ; sinon désactivé, et la raison est dite
-  /// sous les options.
-  Widget _liveCoachOption(LiveTranscriptionState state) {
-    final bool available = ref.watch(liveCoachAvailableProvider).value ?? false;
-    return MergeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _optionLabel(Icons.bolt_outlined, LocaleKeys.coach_live_option.tr()),
-          OatsSwitch(
-            value: available && state.isLiveCoachEnabled,
-            onChanged: available ? (_) => _vm.toggleLiveCoach() : null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Sous les options, avant de démarrer : pourquoi « Coach en direct » est
-  /// désactivé (une ligne discrète, alignée comme les options).
-  Widget? _liveCoachReason(LiveTranscriptionState state) {
-    final AsyncValue<bool> available = ref.watch(liveCoachAvailableProvider);
-    if (state.isRecording || state.isPaused || available.value != false) {
-      return null;
-    }
-    final Oats o = context.oats;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OatsSpace.xl,
-        OatsSpace.xs + 2,
-        OatsSpace.xl,
-        0,
-      ),
-      child: Text(
-        LocaleKeys.coach_live_unavailable.tr(),
-        textAlign: TextAlign.right,
-        style: o.meta.copyWith(color: o.faint),
-      ),
-    );
-  }
-
-  static const Map<String, String> _langs = <String, String>{
-    'en': 'EN',
-    'fr': 'FR',
-    'es': 'ES',
-    'de': 'DE',
-    'it': 'IT',
-    'pt': 'PT',
-    'nl': 'NL',
-  };
-
-  Widget _langDropdown(String value, void Function(String) onChanged) {
-    final Oats o = context.oats;
-    return DropdownButton<String>(
-      value: value,
-      isDense: true,
-      underline: const SizedBox.shrink(),
-      icon: Icon(Icons.expand_more, size: OatsIconSize.sm, color: o.muted),
-      style: o.meta.copyWith(color: o.ink, fontWeight: FontWeight.w500),
-      dropdownColor: o.background,
-      items: _langs.entries
-          .map(
-            (MapEntry<String, String> e) =>
-                DropdownMenuItem<String>(value: e.key, child: Text(e.value)),
-          )
-          .toList(),
-      onChanged: (String? v) {
-        if (v != null) onChanged(v);
-      },
-    );
   }
 
   Widget _buildToolbar(LiveTranscriptionState state) {

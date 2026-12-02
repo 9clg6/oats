@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ici_transcript/features/history/presentation/screens/list/session_list.view_model.dart';
 import 'package:ici_transcript/features/home/presentation/agenda.dart';
 import 'package:ici_transcript/features/home/presentation/screens/home/home.screen.dart';
+import 'package:ici_transcript/features/live_transcription/presentation/screens/live/live_transcription.view_model.dart';
 
 import '../../helpers/fake_data.dart';
 import '../../helpers/fake_view_models.dart';
@@ -50,6 +51,10 @@ void main() {
     overrides: <Override>[
       sessionListViewModelProvider.overrideWith(
         () => FakeSessionListViewModel(list),
+      ),
+      // L'accueil lit les options du direct : ni serveur ni micro ici.
+      liveTranscriptionViewModelProvider.overrideWith(
+        FakeLiveTranscriptionViewModel.new,
       ),
     ],
   );
