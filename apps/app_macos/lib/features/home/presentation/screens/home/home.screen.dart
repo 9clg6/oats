@@ -7,6 +7,9 @@ import 'package:ici_transcript/features/history/presentation/screens/list/sessio
 import 'package:ici_transcript/features/history/presentation/screens/list/session_list.view_model.dart';
 import 'package:ici_transcript/features/home/presentation/agenda.dart';
 import 'package:ici_transcript/features/home/presentation/widgets/upcoming_events.widget.dart';
+import 'package:ici_transcript/features/live_transcription/presentation/screens/live/live_transcription.state.dart';
+import 'package:ici_transcript/features/live_transcription/presentation/screens/live/live_transcription.view_model.dart';
+import 'package:ici_transcript/features/live_transcription/presentation/screens/live/widgets/recording_options.widget.dart';
 import 'package:ici_transcript/features/shell/presentation/start_note.dart';
 import 'package:ici_transcript/generated/translations/locale_keys.g.dart';
 
@@ -49,6 +52,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     final DateTime now = DateTime.now();
     final Oats o = context.oats;
+    final bool busy = ref.watch(
+      liveTranscriptionViewModelProvider.select(
+        (LiveTranscriptionState s) => s.isRecording || s.isPaused,
+      ),
+    );
 
     return ListView(
       padding: const EdgeInsets.symmetric(
@@ -81,6 +89,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
         ),
+        // Options d'enregistrement : seulement avant de démarrer une note.
+        if (!busy)
+          const _Column(
+            child: Padding(
+              padding: EdgeInsets.only(top: OatsSpace.md),
+              child: RecordingOptions(embedded: true),
+            ),
+          ),
         const SizedBox(height: OatsSpace.xxl),
         const _Column(child: UpcomingEventsBlock()),
         const SizedBox(height: OatsSpace.xxl),
